@@ -1634,6 +1634,16 @@ static FlutterWebRTCPlugin *sharedSingleton;
     } else if ([@"startLocalPlayout" isEqualToString:call.method]) {
       RTCAudioDeviceModule* adm = _peerConnectionFactory.audioDeviceModule;
       dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^{
+        // Use engineState to force both output and input enabled+running.
+        // This rebuilds the AVAudioEngine graph including player nodes for all receive streams.
+        RTCAudioEngineState state = adm.engineState;
+        state.outputEnabled = true;
+        state.outputRunning = true;
+        state.inputEnabled = true;
+        state.inputRunning = true;
+        adm.engineState = state;
+        // Also call initPlayout+startPlayout explicitly
+        [adm initPlayout];
         NSInteger admResult = [adm startPlayout];
         dispatch_async(dispatch_get_main_queue(), ^{
           if (admResult == 0) {
