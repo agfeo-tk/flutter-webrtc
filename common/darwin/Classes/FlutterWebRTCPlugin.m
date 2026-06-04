@@ -1597,6 +1597,13 @@ static FlutterWebRTCPlugin *sharedSingleton;
       RTCAudioDeviceModule* adm = _peerConnectionFactory.audioDeviceModule;
       // Run on background queue
       dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^{
+        // Also force engineState before init+start to ensure input is enabled
+        RTCAudioEngineState state = adm.engineState;
+        state.inputEnabled = true;
+        state.inputRunning = true;
+        state.outputEnabled = true;
+        state.outputRunning = true;
+        adm.engineState = state;
         NSInteger admResult = [adm initAndStartRecording];
 
         // Return to main queue
