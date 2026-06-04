@@ -94,6 +94,19 @@ class NativeAudioManagement {
     }
   }
 
+  static Future<void> startLocalPlayout() async {
+    if (!kIsWeb) {
+      try {
+        await WebRTC.invokeMethod(
+          'startLocalPlayout',
+          <String, dynamic>{},
+        );
+      } on PlatformException catch (e) {
+        throw 'Unable to start local playout: ${e.message}';
+      }
+    }
+  }
+
   static Future<bool> isVoiceProcessingEnabled() async {
     if (kIsWeb) return false;
 
