@@ -1597,15 +1597,17 @@ static FlutterWebRTCPlugin *sharedSingleton;
       RTCAudioDeviceModule* adm = _peerConnectionFactory.audioDeviceModule;
       // Run on background queue
       dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^{
-        // Also force engineState before init+start to ensure input is enabled
-        RTCAudioEngineState state = adm.engineState;
-        state.inputEnabled = true;
-        state.inputRunning = true;
-        state.outputEnabled = true;
-        state.outputRunning = true;
-        adm.engineState = state;
+        RTCAudioEngineState stateBefore = adm.engineState;
+        NSLog(@"[ADM startLocalRecording] BEFORE: isRecording=%d isPlaying=%d isEngineRunning=%d inEnabled=%d inRunning=%d outEnabled=%d outRunning=%d",
+              adm.isRecording, adm.isPlaying, adm.isEngineRunning,
+              stateBefore.inputEnabled, stateBefore.inputRunning,
+              stateBefore.outputEnabled, stateBefore.outputRunning);
         NSInteger admResult = [adm initAndStartRecording];
-
+        RTCAudioEngineState stateAfter = adm.engineState;
+        NSLog(@"[ADM startLocalRecording] AFTER result=%ld: isRecording=%d isPlaying=%d isEngineRunning=%d inEnabled=%d inRunning=%d outEnabled=%d outRunning=%d",
+              (long)admResult, adm.isRecording, adm.isPlaying, adm.isEngineRunning,
+              stateAfter.inputEnabled, stateAfter.inputRunning,
+              stateAfter.outputEnabled, stateAfter.outputRunning);
         // Return to main queue
         dispatch_async(dispatch_get_main_queue(), ^{
           if (admResult == 0) {
@@ -1641,17 +1643,18 @@ static FlutterWebRTCPlugin *sharedSingleton;
     } else if ([@"startLocalPlayout" isEqualToString:call.method]) {
       RTCAudioDeviceModule* adm = _peerConnectionFactory.audioDeviceModule;
       dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^{
-        // Use engineState to force both output and input enabled+running.
-        // This rebuilds the AVAudioEngine graph including player nodes for all receive streams.
-        RTCAudioEngineState state = adm.engineState;
-        state.outputEnabled = true;
-        state.outputRunning = true;
-        state.inputEnabled = true;
-        state.inputRunning = true;
-        adm.engineState = state;
-        // Also call initPlayout+startPlayout explicitly
+        RTCAudioEngineState stateBefore = adm.engineState;
+        NSLog(@"[ADM startLocalPlayout] BEFORE: isRecording=%d isPlaying=%d isEngineRunning=%d inEnabled=%d inRunning=%d outEnabled=%d outRunning=%d",
+              adm.isRecording, adm.isPlaying, adm.isEngineRunning,
+              stateBefore.inputEnabled, stateBefore.inputRunning,
+              stateBefore.outputEnabled, stateBefore.outputRunning);
         [adm initPlayout];
         NSInteger admResult = [adm startPlayout];
+        RTCAudioEngineState stateAfter = adm.engineState;
+        NSLog(@"[ADM startLocalPlayout] AFTER result=%ld: isRecording=%d isPlaying=%d isEngineRunning=%d inEnabled=%d inRunning=%d outEnabled=%d outRunning=%d",
+              (long)admResult, adm.isRecording, adm.isPlaying, adm.isEngineRunning,
+              stateAfter.inputEnabled, stateAfter.inputRunning,
+              stateAfter.outputEnabled, stateAfter.outputRunning);
         dispatch_async(dispatch_get_main_queue(), ^{
           if (admResult == 0) {
             result(nil);
