@@ -71,7 +71,7 @@ class NativeAudioManagement {
   static Future<Map<dynamic, dynamic>?> startLocalRecording() async {
     if (!kIsWeb) {
       try {
-        final result = await WebRTC.invokeMethod<Map<dynamic, dynamic>>(
+        final result = await WebRTC.invokeMethod<Map<dynamic, dynamic>, dynamic>(
           'startLocalRecording',
           <String, dynamic>{},
         );
@@ -99,7 +99,7 @@ class NativeAudioManagement {
   static Future<Map<dynamic, dynamic>?> startLocalPlayout() async {
     if (!kIsWeb) {
       try {
-        final result = await WebRTC.invokeMethod<Map<dynamic, dynamic>>(
+        final result = await WebRTC.invokeMethod<Map<dynamic, dynamic>, dynamic>(
           'startLocalPlayout',
           <String, dynamic>{},
         );
