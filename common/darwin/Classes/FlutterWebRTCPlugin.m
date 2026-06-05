@@ -1604,20 +1604,26 @@ static FlutterWebRTCPlugin *sharedSingleton;
               stateBefore.outputEnabled, stateBefore.outputRunning);
         NSInteger admResult = [adm initAndStartRecording];
         RTCAudioEngineState stateAfter = adm.engineState;
-        NSLog(@"[ADM startLocalRecording] AFTER result=%ld: isRecording=%d isPlaying=%d isEngineRunning=%d inEnabled=%d inRunning=%d outEnabled=%d outRunning=%d",
-              (long)admResult, adm.isRecording, adm.isPlaying, adm.isEngineRunning,
-              stateAfter.inputEnabled, stateAfter.inputRunning,
-              stateAfter.outputEnabled, stateAfter.outputRunning);
-        // Return to main queue
+        // Return engine state so Dart can log it
         dispatch_async(dispatch_get_main_queue(), ^{
+          NSDictionary* stateDict = @{
+            @"result": @(admResult),
+            @"isRecording": @(adm.isRecording),
+            @"isPlaying": @(adm.isPlaying),
+            @"isEngineRunning": @(adm.isEngineRunning),
+            @"inputEnabled": @(stateAfter.inputEnabled),
+            @"inputRunning": @(stateAfter.inputRunning),
+            @"outputEnabled": @(stateAfter.outputEnabled),
+            @"outputRunning": @(stateAfter.outputRunning),
+          };
           if (admResult == 0) {
-            result(nil);
+            result(stateDict);
           } else {
             result([FlutterError
                 errorWithCode:[NSString stringWithFormat:@"%@ failed", call.method]
                       message:[NSString stringWithFormat:@"Error: adm api failed with code: %ld",
                                                          (long)admResult]
-                      details:nil]);
+                      details:stateDict]);
           }
         });
       });
@@ -1651,19 +1657,25 @@ static FlutterWebRTCPlugin *sharedSingleton;
         [adm initPlayout];
         NSInteger admResult = [adm startPlayout];
         RTCAudioEngineState stateAfter = adm.engineState;
-        NSLog(@"[ADM startLocalPlayout] AFTER result=%ld: isRecording=%d isPlaying=%d isEngineRunning=%d inEnabled=%d inRunning=%d outEnabled=%d outRunning=%d",
-              (long)admResult, adm.isRecording, adm.isPlaying, adm.isEngineRunning,
-              stateAfter.inputEnabled, stateAfter.inputRunning,
-              stateAfter.outputEnabled, stateAfter.outputRunning);
         dispatch_async(dispatch_get_main_queue(), ^{
+          NSDictionary* stateDict = @{
+            @"result": @(admResult),
+            @"isRecording": @(adm.isRecording),
+            @"isPlaying": @(adm.isPlaying),
+            @"isEngineRunning": @(adm.isEngineRunning),
+            @"inputEnabled": @(stateAfter.inputEnabled),
+            @"inputRunning": @(stateAfter.inputRunning),
+            @"outputEnabled": @(stateAfter.outputEnabled),
+            @"outputRunning": @(stateAfter.outputRunning),
+          };
           if (admResult == 0) {
-            result(nil);
+            result(stateDict);
           } else {
             result([FlutterError
                 errorWithCode:[NSString stringWithFormat:@"%@ failed", call.method]
                       message:[NSString stringWithFormat:@"Error: adm api failed with code: %ld",
                                                          (long)admResult]
-                      details:nil]);
+                      details:stateDict]);
           }
         });
       });

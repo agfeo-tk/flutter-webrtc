@@ -68,17 +68,19 @@ class NativeAudioManagement {
   }
 
   // ADM APIs
-  static Future<void> startLocalRecording() async {
+  static Future<Map<dynamic, dynamic>?> startLocalRecording() async {
     if (!kIsWeb) {
       try {
-        await WebRTC.invokeMethod(
+        final result = await WebRTC.invokeMethod<Map<dynamic, dynamic>>(
           'startLocalRecording',
           <String, dynamic>{},
         );
+        return result;
       } on PlatformException catch (e) {
         throw 'Unable to start local recording: ${e.message}';
       }
     }
+    return null;
   }
 
   static Future<void> stopLocalRecording() async {
@@ -94,17 +96,19 @@ class NativeAudioManagement {
     }
   }
 
-  static Future<void> startLocalPlayout() async {
+  static Future<Map<dynamic, dynamic>?> startLocalPlayout() async {
     if (!kIsWeb) {
       try {
-        await WebRTC.invokeMethod(
+        final result = await WebRTC.invokeMethod<Map<dynamic, dynamic>>(
           'startLocalPlayout',
           <String, dynamic>{},
         );
+        return result;
       } on PlatformException catch (e) {
         throw 'Unable to start local playout: ${e.message}';
       }
     }
+    return null;
   }
 
   static Future<bool> isVoiceProcessingEnabled() async {
