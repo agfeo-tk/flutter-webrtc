@@ -1595,38 +1595,32 @@ static FlutterWebRTCPlugin *sharedSingleton;
 #endif
     } else if ([@"startLocalRecording" isEqualToString:call.method]) {
       RTCAudioDeviceModule* adm = _peerConnectionFactory.audioDeviceModule;
-      // Run on background queue
-      dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^{
-        RTCAudioEngineState stateBefore = adm.engineState;
-        NSLog(@"[ADM startLocalRecording] BEFORE: isRecording=%d isPlaying=%d isEngineRunning=%d inEnabled=%d inRunning=%d outEnabled=%d outRunning=%d",
-              adm.isRecording, adm.isPlaying, adm.isEngineRunning,
-              stateBefore.inputEnabled, stateBefore.inputRunning,
-              stateBefore.outputEnabled, stateBefore.outputRunning);
+      // Run on MAIN thread (same as startLocalPlayout) to prevent AVAudioEngine deadlock
+      // and ensure engine starts properly (isEngineRunning=true)
+      {
         NSInteger admResult = [adm initAndStartRecording];
         RTCAudioEngineState stateAfter = adm.engineState;
-        // Return engine state so Dart can log it
-        dispatch_async(dispatch_get_main_queue(), ^{
-          NSDictionary* stateDict = @{
-            @"result": @(admResult),
-            @"isRecording": @(adm.isRecording),
-            @"isPlaying": @(adm.isPlaying),
-            @"isEngineRunning": @(adm.isEngineRunning),
-            @"inputEnabled": @(stateAfter.inputEnabled),
-            @"inputRunning": @(stateAfter.inputRunning),
-            @"outputEnabled": @(stateAfter.outputEnabled),
-            @"outputRunning": @(stateAfter.outputRunning),
-          };
-          if (admResult == 0) {
-            result(stateDict);
-          } else {
-            result([FlutterError
-                errorWithCode:[NSString stringWithFormat:@"%@ failed", call.method]
-                      message:[NSString stringWithFormat:@"Error: adm api failed with code: %ld",
-                                                         (long)admResult]
+        NSDictionary* stateDict = @{
+          @"result": @(admResult),
+          @"isRecording": @(adm.isRecording),
+          @"isPlaying": @(adm.isPlaying),
+          @"isEngineRunning": @(adm.isEngineRunning),
+          @"inputEnabled": @(stateAfter.inputEnabled),
+          @"inputRunning": @(stateAfter.inputRunning),
+          @"outputEnabled": @(stateAfter.outputEnabled),
+          @"outputRunning": @(stateAfter.outputRunning),
+        };
+        if (admResult == 0) {
+          result(stateDict);
+        } else {
+          result([FlutterError
+              errorWithCode:[NSString stringWithFormat:@"%@ failed", call.method]
+                    message:[NSString stringWithFormat:@"Error: adm api failed with code: %ld",
+                                                       (long)admResult]
                       details:stateDict]);
           }
-        });
-      });
+        }
+      }
     } else if ([@"stopLocalRecording" isEqualToString:call.method]) {
       RTCAudioDeviceModule* adm = _peerConnectionFactory.audioDeviceModule;
       // Run on background queue
