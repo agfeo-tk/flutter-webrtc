@@ -1595,9 +1595,13 @@ static FlutterWebRTCPlugin *sharedSingleton;
 #endif
     } else if ([@"startLocalRecording" isEqualToString:call.method]) {
       RTCAudioDeviceModule* adm = _peerConnectionFactory.audioDeviceModule;
-      // Run on MAIN thread (same as startLocalPlayout) to prevent AVAudioEngine deadlock
-      // and ensure engine starts properly (isEngineRunning=true)
-      NSInteger admResult = [adm initAndStartRecording];
+      // startRecording() statt initAndStartRecording():
+      // initAndStartRecording() macht stop→reconfig→start. Das stop zerstört
+      // den laufenden Engine-Zustand und der Restart scheitert wenn der vorherige
+      // Zustand nicht sauber ist (isEngineRunning bleibt false).
+      // startRecording() inkrementiert nur den Zähler und startet den Encoder
+      // ohne die Engine zu stoppen → isEngineRunning bleibt true.
+      NSInteger admResult = [adm startRecording];
       RTCAudioEngineState stateAfter = adm.engineState;
       NSDictionary* stateDict = @{
         @"result": @(admResult),
@@ -1639,9 +1643,8 @@ static FlutterWebRTCPlugin *sharedSingleton;
       });
     } else if ([@"startLocalPlayout" isEqualToString:call.method]) {
       RTCAudioDeviceModule* adm = _peerConnectionFactory.audioDeviceModule;
-      // Run on main thread to avoid deadlock with AVAudioEngine internals
-      // (initPlayout/startPlayout can deadlock on background queues during AT)
-      [adm initPlayout];
+      // startPlayout() ohne initPlayout(): initPlayout würde Engine stoppen und
+      // Restart scheitert. Nur startPlayout() → Zähler inkrementieren, kein Stop.
       NSInteger admResult = [adm startPlayout];
       RTCAudioEngineState stateAfter = adm.engineState;
       NSDictionary* stateDict = @{
