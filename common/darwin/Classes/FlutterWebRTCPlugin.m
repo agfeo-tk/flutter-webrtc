@@ -1595,13 +1595,16 @@ static FlutterWebRTCPlugin *sharedSingleton;
 #endif
     } else if ([@"startLocalRecording" isEqualToString:call.method]) {
       RTCAudioDeviceModule* adm = _peerConnectionFactory.audioDeviceModule;
-      // startRecording() statt initAndStartRecording():
-      // initAndStartRecording() macht stop→reconfig→start. Das stop zerstört
-      // den laufenden Engine-Zustand und der Restart scheitert wenn der vorherige
-      // Zustand nicht sauber ist (isEngineRunning bleibt false).
-      // startRecording() inkrementiert nur den Zähler und startet den Encoder
-      // ohne die Engine zu stoppen → isEngineRunning bleibt true.
-      NSInteger admResult = [adm startRecording];
+      // stopRecording() deinitialisiert die ADM-Recording-Instanz (isRecordingInitialized=false).
+      // startRecording() gibt -1 zurück wenn nicht initialisiert → initRecording() zuerst aufrufen.
+      // Bei laufendem Engine (isRecordingInitialized=true) KEIN initRecording: würde Engine stoppen.
+      NSInteger admResult = 0;
+      if (!adm.isRecordingInitialized) {
+        admResult = [adm initRecording];
+      }
+      if (admResult == 0) {
+        admResult = [adm startRecording];
+      }
       RTCAudioEngineState stateAfter = adm.engineState;
       NSDictionary* stateDict = @{
         @"result": @(admResult),
