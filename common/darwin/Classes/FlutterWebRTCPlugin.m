@@ -1682,6 +1682,25 @@ static FlutterWebRTCPlugin *sharedSingleton;
       NSNumber* value = call.arguments[@"value"];
       adm.voiceProcessingBypassed = value.boolValue;
       result(nil);
+    } else if ([@"setAudioProcessingConfig" isEqualToString:call.method]) {
+      // Konfiguriert das in die Factory injizierte RTCDefaultAudioProcessingModule direkt.
+      // Nötig, weil die getUserMedia-Constraints (googNoiseSuppression etc.) das injizierte
+      // APM des LiveKit-WebRTC-SDK nicht erreichen – z. B. um die Rauschunterdrückung
+      // abzuschalten (Stille-Erkennung mancher TK-Anlagen verschluckt sonst Wortanfänge).
+      NSDictionary* argsMap = call.arguments;
+      RTCAudioProcessingConfig* apmConfig = [[RTCAudioProcessingConfig alloc] init];
+      apmConfig.isEchoCancellationEnabled = [argsMap[@"echoCancellation"] boolValue];
+      apmConfig.isEchoCancellationMobileMode = [argsMap[@"echoCancellationMobileMode"] boolValue];
+      apmConfig.isNoiseSuppressionEnabled = [argsMap[@"noiseSuppression"] boolValue];
+      apmConfig.isHighpassFilterEnabled = [argsMap[@"highpassFilter"] boolValue];
+      apmConfig.isAutoGainControl1Enabled = [argsMap[@"autoGainControl1"] boolValue];
+      apmConfig.isAutoGainControl2Enabled = [argsMap[@"autoGainControl2"] boolValue];
+      _audioManager.audioProcessingModule.config = apmConfig;
+      NSLog(@"setAudioProcessingConfig: ec=%d ecMobile=%d ns=%d hpf=%d agc1=%d agc2=%d",
+            apmConfig.isEchoCancellationEnabled, apmConfig.isEchoCancellationMobileMode,
+            apmConfig.isNoiseSuppressionEnabled, apmConfig.isHighpassFilterEnabled,
+            apmConfig.isAutoGainControl1Enabled, apmConfig.isAutoGainControl2Enabled);
+      result(nil);
     } else {
       if([self handleFrameCryptorMethodCall:call result:result]) {
           return;
