@@ -186,7 +186,7 @@ public class MethodCallHandlerImpl implements MethodCallHandler, StateProvider {
     }
     mPeerConnectionObservers.clear();
   }
-  private void initialize(boolean bypassVoiceProcessing, int networkIgnoreMask, boolean forceSWCodec, List<String> forceSWCodecList,
+  private void initialize(boolean bypassVoiceProcessing, boolean disableHardwareNoiseSuppressor, int networkIgnoreMask, boolean forceSWCodec, List<String> forceSWCodecList,
   @Nullable ConstraintsMap androidAudioConfiguration, Severity logSeverity, @Nullable Integer audioSampleRate, @Nullable Integer audioOutputSampleRate) {
     if (mFactory != null) {
       return;
@@ -239,9 +239,15 @@ public class MethodCallHandlerImpl implements MethodCallHandler, StateProvider {
     } else {
       boolean useHardwareAudioProcessing = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q;
       boolean useLowLatency = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O;
+      // disableHardwareNoiseSuppressor: nur den Hardware-NoiseSuppressor abschalten, den
+      // Hardware-AEC unangetastet lassen. Der HW-NS macht Sprechpausen zu digitaler Stille,
+      // worauf die Stille-Erkennung mancher TK-Anlagen Wortanfänge verschluckt.
+      boolean useHardwareNoiseSuppressor = useHardwareAudioProcessing && !disableHardwareNoiseSuppressor;
+      Log.i(TAG, "initialize: useHardwareAcousticEchoCanceler=" + useHardwareAudioProcessing
+          + " useHardwareNoiseSuppressor=" + useHardwareNoiseSuppressor);
       audioDeviceModuleBuilder.setUseHardwareAcousticEchoCanceler(useHardwareAudioProcessing)
                         .setUseLowLatency(useLowLatency)
-                        .setUseHardwareNoiseSuppressor(useHardwareAudioProcessing);
+                        .setUseHardwareNoiseSuppressor(useHardwareNoiseSuppressor);
     }
 
     // Configure audio sample rates if specified
@@ -408,6 +414,10 @@ public class MethodCallHandlerImpl implements MethodCallHandler, StateProvider {
         if(options.get("bypassVoiceProcessing") != null) {
           enableBypassVoiceProcessing = (boolean)options.get("bypassVoiceProcessing");
         }
+        boolean disableHardwareNoiseSuppressor = false;
+        if(options.get("androidDisableHardwareNoiseSuppressor") != null) {
+          disableHardwareNoiseSuppressor = (boolean)options.get("androidDisableHardwareNoiseSuppressor");
+        }
 
         Severity logSeverity = Severity.LS_NONE;
         if (constraintsMap.hasKey("logSeverity")
@@ -428,7 +438,7 @@ public class MethodCallHandlerImpl implements MethodCallHandler, StateProvider {
           audioOutputSampleRate = constraintsMap.getInt("audioOutputSampleRate");
         }
 
-        initialize(enableBypassVoiceProcessing, networkIgnoreMask, forceSWCodec, forceSWCodecList, androidAudioConfiguration, logSeverity, audioSampleRate, audioOutputSampleRate);
+        initialize(enableBypassVoiceProcessing, disableHardwareNoiseSuppressor, networkIgnoreMask, forceSWCodec, forceSWCodecList, androidAudioConfiguration, logSeverity, audioSampleRate, audioOutputSampleRate);
         result.success(null);
         break;
       }
