@@ -1959,6 +1959,22 @@ static FlutterWebRTCPlugin *sharedSingleton;
     config.iceConnectionReceivingTimeout = [json[@"iceConnectionReceivingTimeout"] intValue];
   }
 
+  // AGFEO: Zeit ohne Antwort, nach der ein gewaehlter Pfad als unbrauchbar gilt und ICE
+  // umnominiert. Der Vorgabewert von libwebrtc (5 s) haelt einen toten Pfad zu lange,
+  // waehrend ein bereits geprueftes Kandidatenpaar ungenutzt bereitliegt. Nur setzen, wenn
+  // der Schluessel vorhanden ist - die Eigenschaft ist nullable, ohne Wert bleibt es beim
+  // Vorgabeverhalten.
+  if (json[@"iceUnwritableTimeout"] != nil &&
+      [json[@"iceUnwritableTimeout"] isKindOfClass:[NSNumber class]]) {
+    config.iceUnwritableTimeout = json[@"iceUnwritableTimeout"];
+  }
+
+  // AGFEO: Anzahl unbeantworteter Pruefungen, die zusaetzlich zur Zeit erreicht sein muss.
+  if (json[@"iceUnwritableMinChecks"] != nil &&
+      [json[@"iceUnwritableMinChecks"] isKindOfClass:[NSNumber class]]) {
+    config.iceUnwritableMinChecks = json[@"iceUnwritableMinChecks"];
+  }
+
   if (json[@"iceServers"] != nil && [json[@"iceServers"] isKindOfClass:[NSArray class]]) {
     NSMutableArray<RTCIceServer*>* iceServers = [NSMutableArray new];
     for (id server in json[@"iceServers"]) {
@@ -2073,6 +2089,18 @@ static FlutterWebRTCPlugin *sharedSingleton;
       [json[@"iceBackupCandidatePairPingInterval"] isKindOfClass:[NSNumber class]]) {
     NSNumber* iceBackupCandidatePairPingInterval = json[@"iceConnectionReceivingTimeout"];
     config.iceBackupCandidatePairPingInterval = [iceBackupCandidatePairPingInterval intValue];
+  }
+
+  // AGFEO: iceUnwritableTimeout (private api) - siehe RTCConfiguration weiter oben.
+  if (json[@"iceUnwritableTimeout"] != nil &&
+      [json[@"iceUnwritableTimeout"] isKindOfClass:[NSNumber class]]) {
+    config.iceUnwritableTimeout = json[@"iceUnwritableTimeout"];
+  }
+
+  // AGFEO: iceUnwritableMinChecks (private api)
+  if (json[@"iceUnwritableMinChecks"] != nil &&
+      [json[@"iceUnwritableMinChecks"] isKindOfClass:[NSNumber class]]) {
+    config.iceUnwritableMinChecks = json[@"iceUnwritableMinChecks"];
   }
 
   // audioJitterBufferFastAccelerate (private api)

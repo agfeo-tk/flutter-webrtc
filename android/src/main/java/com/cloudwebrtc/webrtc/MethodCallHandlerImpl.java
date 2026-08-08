@@ -1324,6 +1324,23 @@ public class MethodCallHandlerImpl implements MethodCallHandler, StateProvider {
       }
     }
 
+    // AGFEO: Zeit ohne Antwort, nach der ein gewaehlter Pfad als unbrauchbar gilt und ICE
+    // umnominiert. Der Vorgabewert von libwebrtc (5 s) haelt einen toten Pfad zu lange,
+    // waehrend ein bereits geprueftes Kandidatenpaar ungenutzt bereitliegt. Das Java-SDK
+    // nennt das Feld iceUnwritableTimeMs, iOS iceUnwritableTimeout - der Schluessel aus
+    // Dart ist fuer beide derselbe. Nur setzen, wenn vorhanden: die Felder sind
+    // Integer-Objekte, ohne Wert bleibt es beim Vorgabeverhalten.
+    if (map.hasKey("iceUnwritableTimeout")
+            && map.getType("iceUnwritableTimeout") == ObjectType.Number) {
+      conf.iceUnwritableTimeMs = map.getInt("iceUnwritableTimeout");
+    }
+
+    // AGFEO: Anzahl unbeantworteter Pruefungen, die zusaetzlich zur Zeit erreicht sein muss.
+    if (map.hasKey("iceUnwritableMinChecks")
+            && map.getType("iceUnwritableMinChecks") == ObjectType.Number) {
+      conf.iceUnwritableMinChecks = map.getInt("iceUnwritableMinChecks");
+    }
+
     // sdpSemantics
     if (map.hasKey("sdpSemantics")
             && map.getType("sdpSemantics") == ObjectType.String) {
