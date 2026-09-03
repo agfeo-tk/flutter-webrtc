@@ -55,6 +55,15 @@ class WebRTC {
   ///
   /// "bypassVoiceProcessing": a boolean that bypasses the audio processing for the audio device.
   ///
+  /// "androidDisableHardwareNoiseSuppressor": (Android only) keeps the hardware AEC but disables
+  ///                    the hardware noise suppressor. Ignored when bypassVoiceProcessing is true.
+  ///
+  /// "androidDisableHardwareAgc": (Android only) keeps the VOICE_COMMUNICATION path and the
+  ///                    hardware AEC but disables the hardware automatic gain control of the
+  ///                    recording session once recording starts. Softer alternative to
+  ///                    bypassVoiceProcessing for devices that attenuate quiet speakers.
+  ///                    Ignored when bypassVoiceProcessing is true.
+  ///
   /// "audioSampleRate": (Android only) Sets both input and output sample rate in Hz (e.g., 48000).
   ///                    If not specified, uses the native device's default sample rate.
   ///

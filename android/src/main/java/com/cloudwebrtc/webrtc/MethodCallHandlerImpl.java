@@ -81,6 +81,7 @@ import org.webrtc.SessionDescription.Type;
 import org.webrtc.VideoTrack;
 import org.webrtc.audio.AudioDeviceModule;
 import org.webrtc.audio.JavaAudioDeviceModule;
+import com.cloudwebrtc.webrtc.audio.HardwareAgcController;
 import org.webrtc.video.CustomVideoDecoderFactory;
 import org.webrtc.video.CustomVideoEncoderFactory;
 
@@ -129,6 +130,8 @@ public class MethodCallHandlerImpl implements MethodCallHandler, StateProvider {
   private CameraUtils cameraUtils;
 
   private JavaAudioDeviceModule audioDeviceModule;
+  // Deaktiviert bei Option androidDisableHardwareAgc den Hardware-AGC der Aufnahme-Session.
+  private HardwareAgcController hardwareAgcController;
 
   private FlutterRTCFrameCryptor frameCryptor;
 
@@ -186,7 +189,7 @@ public class MethodCallHandlerImpl implements MethodCallHandler, StateProvider {
     }
     mPeerConnectionObservers.clear();
   }
-  private void initialize(boolean bypassVoiceProcessing, boolean disableHardwareNoiseSuppressor, int networkIgnoreMask, boolean forceSWCodec, List<String> forceSWCodecList,
+  private void initialize(boolean bypassVoiceProcessing, boolean disableHardwareNoiseSuppressor, boolean disableHardwareAgc, int networkIgnoreMask, boolean forceSWCodec, List<String> forceSWCodecList,
   @Nullable ConstraintsMap androidAudioConfiguration, Severity logSeverity, @Nullable Integer audioSampleRate, @Nullable Integer audioOutputSampleRate) {
     if (mFactory != null) {
       return;
@@ -244,10 +247,19 @@ public class MethodCallHandlerImpl implements MethodCallHandler, StateProvider {
       // worauf die Stille-Erkennung mancher TK-Anlagen Wortanfänge verschluckt.
       boolean useHardwareNoiseSuppressor = useHardwareAudioProcessing && !disableHardwareNoiseSuppressor;
       Log.i(TAG, "initialize: useHardwareAcousticEchoCanceler=" + useHardwareAudioProcessing
-          + " useHardwareNoiseSuppressor=" + useHardwareNoiseSuppressor);
+          + " useHardwareNoiseSuppressor=" + useHardwareNoiseSuppressor
+          + " disableHardwareAgc=" + disableHardwareAgc);
       audioDeviceModuleBuilder.setUseHardwareAcousticEchoCanceler(useHardwareAudioProcessing)
                         .setUseLowLatency(useLowLatency)
                         .setUseHardwareNoiseSuppressor(useHardwareNoiseSuppressor);
+      // disableHardwareAgc: entschärfte Alternative zu bypassVoiceProcessing. VOICE_COMMUNICATION-
+      // Pfad und Hardware-AEC bleiben erhalten, nur die Hardware-Pegelregelung (AGC) der
+      // Aufnahme-Session wird beim Start der Aufnahme abgeschaltet – gegen zu leise Sprecher auf
+      // Geräten mit aggressiver Pegelregelung, ohne den Echo-Canceller zu opfern.
+      if (disableHardwareAgc) {
+        hardwareAgcController = new HardwareAgcController();
+        audioDeviceModuleBuilder.setAudioRecordStateCallback(hardwareAgcController);
+      }
     }
 
     // Configure audio sample rates if specified
@@ -308,6 +320,9 @@ public class MethodCallHandlerImpl implements MethodCallHandler, StateProvider {
     }
 
     audioDeviceModule = audioDeviceModuleBuilder.createAudioDeviceModule();
+    if (hardwareAgcController != null) {
+      hardwareAgcController.attach((JavaAudioDeviceModule) audioDeviceModule);
+    }
 
     if(!bypassVoiceProcessing) {
        if(JavaAudioDeviceModule.isBuiltInNoiseSuppressorSupported()) {
@@ -418,6 +433,10 @@ public class MethodCallHandlerImpl implements MethodCallHandler, StateProvider {
         if(options.get("androidDisableHardwareNoiseSuppressor") != null) {
           disableHardwareNoiseSuppressor = (boolean)options.get("androidDisableHardwareNoiseSuppressor");
         }
+        boolean disableHardwareAgc = false;
+        if(options.get("androidDisableHardwareAgc") != null) {
+          disableHardwareAgc = (boolean)options.get("androidDisableHardwareAgc");
+        }
 
         Severity logSeverity = Severity.LS_NONE;
         if (constraintsMap.hasKey("logSeverity")
@@ -438,7 +457,7 @@ public class MethodCallHandlerImpl implements MethodCallHandler, StateProvider {
           audioOutputSampleRate = constraintsMap.getInt("audioOutputSampleRate");
         }
 
-        initialize(enableBypassVoiceProcessing, disableHardwareNoiseSuppressor, networkIgnoreMask, forceSWCodec, forceSWCodecList, androidAudioConfiguration, logSeverity, audioSampleRate, audioOutputSampleRate);
+        initialize(enableBypassVoiceProcessing, disableHardwareNoiseSuppressor, disableHardwareAgc, networkIgnoreMask, forceSWCodec, forceSWCodecList, androidAudioConfiguration, logSeverity, audioSampleRate, audioOutputSampleRate);
         result.success(null);
         break;
       }
