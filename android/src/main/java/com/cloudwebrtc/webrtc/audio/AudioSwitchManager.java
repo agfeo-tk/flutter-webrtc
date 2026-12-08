@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
+import android.util.Log;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -121,6 +122,12 @@ public class AudioSwitchManager {
      */
     private boolean forceHandleAudioRouting = false;
 
+    /// Passiver Modus: Die App überlässt das Audio-Routing vollständig einem anderen Besitzer
+    /// (Android-Telecom bei self-managed Calls). AudioSwitch wird dann weder aktiviert noch
+    /// deaktiviert und wählt keine Geräte; es fasst Modus, Fokus, SCO, Lautsprecher und
+    /// Mikrofon-Stummschaltung nicht an. Die Geräteliste (Scanner) bleibt verfügbar.
+    private volatile boolean passiveAudioRouting = false;
+
     public AudioSwitchManager(@NonNull Context context) {
         this.context = context;
         this.audioManager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
@@ -155,7 +162,13 @@ public class AudioSwitchManager {
         }
     }
 
+    /// Aktiviert AudioSwitch (Audio-Routing) für ein Gespräch.
+    /// Bei passiveAudioRouting wird nichts aktiviert (Telecom besitzt die Route).
     public void start() {
+        if (passiveAudioRouting) {
+            Log.d(TAG, "start(): passiveAudioRouting aktiv – AudioSwitch wird nicht aktiviert");
+            return;
+        }
         if (audioSwitch != null) {
             handler.removeCallbacksAndMessages(null);
             handler.postAtFrontOfQueue(() -> {
@@ -167,7 +180,16 @@ public class AudioSwitchManager {
         }
     }
 
+    /// Deaktiviert AudioSwitch und stellt den Audio-Zustand wieder her.
+    /// Bei passiveAudioRouting und nie erfolgter Aktivierung wird kein deactivate() aufgerufen,
+    /// damit Modus und Lautsprecher nicht in einen laufenden Telecom-Ruf zurückgeschrieben werden.
     public void stop() {
+        if (passiveAudioRouting && !isActive) {
+            // Nie aktiviert -> nichts wiederherzustellen; restoreAudioState() würde sonst Modus und
+            // Lautsprecher mitten in einen noch laufenden Telecom-Ruf schreiben.
+            Log.d(TAG, "stop(): passiveAudioRouting aktiv – kein deactivate()");
+            return;
+        }
         if (audioSwitch != null) {
             handler.removeCallbacksAndMessages(null);
             handler.postAtFrontOfQueue(() -> {
@@ -193,7 +215,15 @@ public class AudioSwitchManager {
         return Objects.requireNonNull(audioSwitch).getAvailableAudioDevices();
     }
 
+    /// Wählt das Audio-Ausgabegerät der übergebenen Geräteklasse aus (sofern verfügbar).
+    /// Bei passiveAudioRouting wird der Aufruf ignoriert.
+    ///
+    /// @param audioDeviceClass Klasse des gewünschten AudioDevice (z. B. AudioDevice.Speakerphone)
     public void selectAudioOutput(@NonNull Class<? extends AudioDevice> audioDeviceClass) {
+        if (passiveAudioRouting) {
+            Log.d(TAG, "selectAudioOutput(): passiveAudioRouting aktiv – ignoriert");
+            return;
+        }
         handler.post(() -> {
             List<AudioDevice> devices = availableAudioDevices();
             AudioDevice audioDevice = null;
@@ -280,6 +310,12 @@ public class AudioSwitchManager {
         }
     }
 
+    /// Übernimmt die Audio-Konfiguration aus Dart (manageAudioFocus, androidAudioMode,
+    /// androidAudioFocusMode, androidAudioStreamType, androidAudioAttributes*, forceHandleAudioRouting).
+    /// Liest zusätzlich androidPassiveAudioRouting (passiver Modus, wird immer übernommen, auch wenn
+    /// audioSwitch noch nicht existiert).
+    ///
+    /// @param configuration Map mit den Konfigurationswerten; null wird ignoriert
     public void setAudioConfiguration(Map<String, Object> configuration) {
         if (configuration == null) {
             return;
@@ -326,6 +362,12 @@ public class AudioSwitchManager {
             forceHandleAudioRouting = (Boolean) configuration.get("forceHandleAudioRouting");
         }
         setForceHandleAudioRouting(forceHandleAudioRouting);
+
+        // Immer übernehmen, auch wenn audioSwitch noch nicht existiert.
+        if (configuration.get("androidPassiveAudioRouting") instanceof Boolean) {
+            passiveAudioRouting = (Boolean) configuration.get("androidPassiveAudioRouting");
+            Log.d(TAG, "passiveAudioRouting=" + passiveAudioRouting);
+        }
     }
 
     public void setManageAudioFocus(@Nullable Boolean manage) {

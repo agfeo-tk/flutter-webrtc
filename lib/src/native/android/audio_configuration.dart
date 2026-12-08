@@ -86,6 +86,7 @@ class AndroidAudioConfiguration {
     this.androidAudioAttributesUsageType,
     this.androidAudioAttributesContentType,
     this.forceHandleAudioRouting,
+    this.androidPassiveAudioRouting,
   });
 
   /// Controls whether audio focus should be automatically managed during
@@ -104,6 +105,12 @@ class AndroidAudioConfiguration {
   /// If this set to true, will attempt to do audio routing regardless of audio mode.
   final bool? forceHandleAudioRouting;
 
+  /// Passiver Modus: Das Audio-Routing gehört einem anderen Besitzer (z. B. Android-Telecom
+  /// bei self-managed Calls). AudioSwitch wird weder aktiviert noch deaktiviert und wählt keine
+  /// Geräte; Modus, Fokus, SCO, Lautsprecher und Mikrofon-Stummschaltung bleiben unberührt.
+  /// Die Geräteliste bleibt verfügbar.
+  final bool? androidPassiveAudioRouting;
+
   Map<String, dynamic> toMap() => <String, dynamic>{
         if (manageAudioFocus != null) 'manageAudioFocus': manageAudioFocus!,
         if (androidAudioMode != null)
@@ -120,6 +127,8 @@ class AndroidAudioConfiguration {
               androidAudioAttributesContentType!.name,
         if (forceHandleAudioRouting != null)
           'forceHandleAudioRouting': forceHandleAudioRouting!,
+        if (androidPassiveAudioRouting != null)
+          'androidPassiveAudioRouting': androidPassiveAudioRouting!,
       };
 
   /// A pre-configured AndroidAudioConfiguration for media playback.
