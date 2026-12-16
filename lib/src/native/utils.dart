@@ -64,10 +64,6 @@ class WebRTC {
   ///                    bypassVoiceProcessing for devices that attenuate quiet speakers.
   ///                    Ignored when bypassVoiceProcessing is true.
   ///
-  /// "androidDisableHardwareAec": (Android only) disables only the hardware acoustic echo
-  ///                    canceller so that the WebRTC software AEC is used. Audio source, mono and
-  ///                    low latency stay unchanged. Ignored when bypassVoiceProcessing is true.
-  ///
   /// "audioSampleRate": (Android only) Sets both input and output sample rate in Hz (e.g., 48000).
   ///                    If not specified, uses the native device's default sample rate.
   ///

@@ -189,7 +189,7 @@ public class MethodCallHandlerImpl implements MethodCallHandler, StateProvider {
     }
     mPeerConnectionObservers.clear();
   }
-  private void initialize(boolean bypassVoiceProcessing, boolean disableHardwareNoiseSuppressor, boolean disableHardwareAgc, boolean disableHardwareAec, int networkIgnoreMask, boolean forceSWCodec, List<String> forceSWCodecList,
+  private void initialize(boolean bypassVoiceProcessing, boolean disableHardwareNoiseSuppressor, boolean disableHardwareAgc, int networkIgnoreMask, boolean forceSWCodec, List<String> forceSWCodecList,
   @Nullable ConstraintsMap androidAudioConfiguration, Severity logSeverity, @Nullable Integer audioSampleRate, @Nullable Integer audioOutputSampleRate) {
     if (mFactory != null) {
       return;
@@ -246,14 +246,10 @@ public class MethodCallHandlerImpl implements MethodCallHandler, StateProvider {
       // Hardware-AEC unangetastet lassen. Der HW-NS macht Sprechpausen zu digitaler Stille,
       // worauf die Stille-Erkennung mancher TK-Anlagen Wortanfänge verschluckt.
       boolean useHardwareNoiseSuppressor = useHardwareAudioProcessing && !disableHardwareNoiseSuppressor;
-      // disableHardwareAec: nur die Hardware-AEC abschalten, damit die Software-Echounterdrückung
-      // (AEC3) von WebRTC greift. Audioquelle, Mono und Low-Latency bleiben unverändert.
-      boolean useHardwareAcousticEchoCanceler = useHardwareAudioProcessing && !disableHardwareAec;
-      Log.i(TAG, "initialize: useHardwareAcousticEchoCanceler=" + useHardwareAcousticEchoCanceler
+      Log.i(TAG, "initialize: useHardwareAcousticEchoCanceler=" + useHardwareAudioProcessing
           + " useHardwareNoiseSuppressor=" + useHardwareNoiseSuppressor
-          + " disableHardwareAgc=" + disableHardwareAgc
-          + " disableHardwareAec=" + disableHardwareAec);
-      audioDeviceModuleBuilder.setUseHardwareAcousticEchoCanceler(useHardwareAcousticEchoCanceler)
+          + " disableHardwareAgc=" + disableHardwareAgc);
+      audioDeviceModuleBuilder.setUseHardwareAcousticEchoCanceler(useHardwareAudioProcessing)
                         .setUseLowLatency(useLowLatency)
                         .setUseHardwareNoiseSuppressor(useHardwareNoiseSuppressor);
       // disableHardwareAgc: entschärfte Alternative zu bypassVoiceProcessing. VOICE_COMMUNICATION-
@@ -441,10 +437,6 @@ public class MethodCallHandlerImpl implements MethodCallHandler, StateProvider {
         if(options.get("androidDisableHardwareAgc") != null) {
           disableHardwareAgc = (boolean)options.get("androidDisableHardwareAgc");
         }
-        boolean disableHardwareAec = false;
-        if(options.get("androidDisableHardwareAec") != null) {
-          disableHardwareAec = (boolean)options.get("androidDisableHardwareAec");
-        }
 
         Severity logSeverity = Severity.LS_NONE;
         if (constraintsMap.hasKey("logSeverity")
@@ -465,7 +457,7 @@ public class MethodCallHandlerImpl implements MethodCallHandler, StateProvider {
           audioOutputSampleRate = constraintsMap.getInt("audioOutputSampleRate");
         }
 
-        initialize(enableBypassVoiceProcessing, disableHardwareNoiseSuppressor, disableHardwareAgc, disableHardwareAec, networkIgnoreMask, forceSWCodec, forceSWCodecList, androidAudioConfiguration, logSeverity, audioSampleRate, audioOutputSampleRate);
+        initialize(enableBypassVoiceProcessing, disableHardwareNoiseSuppressor, disableHardwareAgc, networkIgnoreMask, forceSWCodec, forceSWCodecList, androidAudioConfiguration, logSeverity, audioSampleRate, audioOutputSampleRate);
         result.success(null);
         break;
       }
